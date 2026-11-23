@@ -31,6 +31,8 @@ export const Reports: React.FC = () => {
   const [days, setDays] = useState<number>(30);
   const [summary, setSummary] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [exportingTraffic, setExportingTraffic] = useState<boolean>(false);
+  const [exportingAlerts, setExportingAlerts] = useState<boolean>(false);
 
   const toast = useToast();
 
@@ -52,6 +54,30 @@ export const Reports: React.FC = () => {
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleExportTraffic = async () => {
+    setExportingTraffic(true);
+    try {
+      await reportsApi.downloadTrafficCsv();
+      toast.success('Traffic CSV exported successfully');
+    } catch (e) {
+      toast.error('Failed to export traffic CSV');
+    } finally {
+      setExportingTraffic(false);
+    }
+  };
+
+  const handleExportAlerts = async () => {
+    setExportingAlerts(true);
+    try {
+      await reportsApi.downloadAlertsCsv();
+      toast.success('Alerts CSV exported successfully');
+    } catch (e) {
+      toast.error('Failed to export alerts CSV');
+    } finally {
+      setExportingAlerts(false);
+    }
   };
 
   return (
@@ -81,23 +107,23 @@ export const Reports: React.FC = () => {
             </select>
           </div>
 
-          <a
-            href={reportsApi.exportTrafficUrl()}
-            download
-            className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#111726] px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-[#182032] hover:text-white"
+          <button
+            onClick={handleExportTraffic}
+            disabled={exportingTraffic}
+            className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#111726] px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-[#182032] hover:text-white transition-all disabled:opacity-50"
           >
-            <Download className="h-4 w-4 text-cyan-400" />
-            <span>Export Traffic CSV</span>
-          </a>
+            <Download className={`h-4 w-4 ${exportingTraffic ? 'animate-bounce text-cyan-400' : 'text-cyan-400'}`} />
+            <span>{exportingTraffic ? 'Exporting...' : 'Export Traffic CSV'}</span>
+          </button>
 
-          <a
-            href={reportsApi.exportAlertsUrl()}
-            download
-            className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#111726] px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-[#182032] hover:text-white"
+          <button
+            onClick={handleExportAlerts}
+            disabled={exportingAlerts}
+            className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#111726] px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-[#182032] hover:text-white transition-all disabled:opacity-50"
           >
-            <Download className="h-4 w-4 text-rose-400" />
-            <span>Export Alerts CSV</span>
-          </a>
+            <Download className={`h-4 w-4 ${exportingAlerts ? 'animate-bounce text-rose-400' : 'text-rose-400'}`} />
+            <span>{exportingAlerts ? 'Exporting...' : 'Export Alerts CSV'}</span>
+          </button>
 
           <button
             onClick={handlePrint}

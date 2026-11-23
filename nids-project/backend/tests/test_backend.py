@@ -183,3 +183,78 @@ def test_reports_export():
     res_alerts = client.get("/api/reports/alerts/export", headers=headers)
     assert res_alerts.status_code == 200
     assert "text/csv" in res_alerts.headers.get("content-type", "")
+
+    # Test export via query param ?token=
+    res_traffic_param = client.get(f"/api/reports/traffic/export?token={token}")
+    assert res_traffic_param.status_code == 200
+    assert "text/csv" in res_traffic_param.headers.get("content-type", "")
+
+
+def test_monitoring_start_and_stop():
+    token = get_auth_token()
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Status check
+    status_res = client.get("/api/monitoring/status", headers=headers)
+    assert status_res.status_code == 200
+
+    # Start monitoring
+    start_res = client.post("/api/monitoring/start", headers=headers)
+    assert start_res.status_code == 200
+    assert start_res.json()["status"] == "running"
+
+    # Verify status reflects running
+    status_running = client.get("/api/monitoring/status", headers=headers)
+    assert status_running.status_code == 200
+    assert status_running.json()["is_running"] is True
+
+    # Stop monitoring
+    stop_res = client.post("/api/monitoring/stop", headers=headers)
+    assert stop_res.status_code == 200
+
+    # Verify status reflects stopped
+    status_stopped = client.get("/api/monitoring/status", headers=headers)
+    assert status_stopped.status_code == 200
+    assert status_stopped.json()["is_running"] is False
+
+
+def test_attack_category_inference_and_single_record_analyze():
+    token = get_auth_token()
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Test preset DoS attack inference (Neptune-like)
+    dos_features = {
+        "duration": 0,
+        "protocol_type": "tcp",
+        "service": "private",
+        "flag": "S0",
+        "src_bytes": 0,
+        "dst_bytes": 0,
+        "count": 250,
+        "srv_count": 10,
+        "serror_rate": 1.0,
+        "diff_srv_rate": 0.05,
+    }
+    pred_res = client.post(
+        "/api/models/predict",
+        headers=headers,
+        json={"features": dos_features, "model_name": "random_forest"}
+    )
+    assert pred_res.status_code == 200
+    data = pred_res.json()
+    assert data["prediction"] == "attack"
+    assert data["attack_category"] in ["DoS", "Probe", "R2L", "U2R"]
+    assert data["attack_category"] != "unknown"
+
+    # Test single record analyze endpoint
+    traffic_res = client.get("/api/traffic?page=1&page_size=1", headers=headers)
+    assert traffic_res.status_code == 200
+    traffic_items = traffic_res.json()["items"]
+    if traffic_items:
+        rec_id = traffic_items[0]["id"]
+        analyze_single_res = client.post(
+            f"/api/traffic/{rec_id}/analyze?model_name=random_forest",
+            headers=headers,
+        )
+        assert analyze_single_res.status_code == 200
+        assert "prediction" in analyze_single_res.json()

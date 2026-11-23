@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Activity,
   ShieldCheck,
@@ -238,7 +239,7 @@ export const Dashboard: React.FC = () => {
             <p className="text-xs text-slate-400">Ratio of normal vs intrusive traffic</p>
           </div>
           <div className="h-64 w-full">
-            {summary?.total_traffic === 0 ? (
+            {!summary || (summary.normal_traffic + summary.attack_traffic === 0) ? (
               <div className="flex h-full items-center justify-center text-xs text-slate-500">
                 No classification records available
               </div>
@@ -339,9 +340,9 @@ export const Dashboard: React.FC = () => {
               <h3 className="text-sm font-bold text-white">Engine & Models</h3>
               <p className="text-xs text-slate-400">Local ML Classifiers</p>
             </div>
-            <a href="/models" className="text-xs text-cyan-400 hover:underline flex items-center gap-1">
+            <Link to="/models" className="text-xs text-cyan-400 hover:underline flex items-center gap-1">
               Manage <ArrowUpRight className="h-3.5 w-3.5" />
-            </a>
+            </Link>
           </div>
 
           <div className="space-y-3">
@@ -384,9 +385,9 @@ export const Dashboard: React.FC = () => {
               <h3 className="text-sm font-bold text-white">Recent Security Alerts</h3>
               <p className="text-xs text-slate-400">Triggered automatically by intrusion detections</p>
             </div>
-            <a href="/alerts" className="text-xs text-cyan-400 hover:underline flex items-center gap-1">
+            <Link to="/alerts" className="text-xs text-cyan-400 hover:underline flex items-center gap-1">
               View all ({summary?.total_alerts || 0}) <ArrowUpRight className="h-3.5 w-3.5" />
-            </a>
+            </Link>
           </div>
 
           <div className="overflow-x-auto">

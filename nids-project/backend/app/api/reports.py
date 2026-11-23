@@ -6,19 +6,46 @@ import csv
 from datetime import datetime, timezone, timedelta
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import func, case
 
 from app.database.session import get_db
 from app.core.dependencies import get_current_user
+from app.core.security import decode_access_token
 from app.models.user import User
 from app.models.traffic import TrafficRecord, DetectionResult
 from app.models.alert import SecurityAlert
 from app.models.ml_model import MLModel
 
 router = APIRouter(prefix="/api/reports", tags=["Reports"])
+
+
+def get_current_user_flexible(
+    request: Request,
+    token: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+) -> User:
+    """Accepts either Bearer Authorization header or ?token= query parameter."""
+    auth_header = request.headers.get("Authorization")
+    raw_token = None
+    if auth_header and auth_header.startswith("Bearer "):
+        raw_token = auth_header.split(" ", 1)[1]
+    elif token:
+        raw_token = token
+    
+    if not raw_token:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    payload = decode_access_token(raw_token)
+    if not payload or not payload.get("sub"):
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    
+    user = db.query(User).filter(User.id == int(payload["sub"])).first()
+    if not user or not user.is_active:
+        raise HTTPException(status_code=401, detail="User not found or account deactivated")
+    return user
 
 
 @router.get("/summary")
@@ -107,7 +134,7 @@ def get_report_summary(
 
 @router.get("/traffic/export")
 def export_traffic(
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user_flexible),
     db: Session = Depends(get_db),
 ):
     records = db.query(TrafficRecord).join(
@@ -155,7 +182,7 @@ def export_traffic(
 
 @router.get("/alerts/export")
 def export_alerts(
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user_flexible),
     db: Session = Depends(get_db),
 ):
     alerts = db.query(SecurityAlert).order_by(SecurityAlert.timestamp.desc()).limit(10000).all()

@@ -38,6 +38,7 @@ export const Alerts: React.FC = () => {
   const [selectedAlert, setSelectedAlert] = useState<SecurityAlert | null>(null);
   const [noteText, setNoteText] = useState<string>('');
   const [addingNote, setAddingNote] = useState<boolean>(false);
+  const [exporting, setExporting] = useState<boolean>(false);
 
   const [loading, setLoading] = useState<boolean>(true);
   const toast = useToast();
@@ -103,6 +104,18 @@ export const Alerts: React.FC = () => {
     }
   };
 
+  const handleExportAlerts = async () => {
+    setExporting(true);
+    try {
+      await reportsApi.downloadAlertsCsv();
+      toast.success('Security alerts CSV exported successfully');
+    } catch (e) {
+      toast.error('Failed to export alerts CSV');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
@@ -115,14 +128,14 @@ export const Alerts: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-3">
-          <a
-            href={reportsApi.exportAlertsUrl()}
-            download
-            className="flex items-center gap-2 rounded-lg bg-[#111726] border border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-[#182032] hover:text-white transition-all shadow-sm"
+          <button
+            onClick={handleExportAlerts}
+            disabled={exporting}
+            className="flex items-center gap-2 rounded-lg bg-[#111726] border border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-[#182032] hover:text-white transition-all shadow-sm disabled:opacity-50"
           >
-            <FileDown className="h-4 w-4 text-cyan-400" />
-            <span>Export Alerts CSV</span>
-          </a>
+            <FileDown className={`h-4 w-4 ${exporting ? 'animate-bounce text-cyan-400' : 'text-cyan-400'}`} />
+            <span>{exporting ? 'Exporting...' : 'Export Alerts CSV'}</span>
+          </button>
         </div>
       </div>
 

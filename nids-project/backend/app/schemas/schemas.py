@@ -3,7 +3,7 @@ NIDS - Pydantic schemas for all API models
 """
 from datetime import datetime
 from typing import Optional, List, Any, Dict
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 # ---- Auth Schemas ----
@@ -13,7 +13,7 @@ class LoginRequest(BaseModel):
 
 class RegisterRequest(BaseModel):
     username: str = Field(..., min_length=3, max_length=50)
-    email: str
+    email: str = Field(..., pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     password: str = Field(..., min_length=6)
     full_name: str = ""
 
@@ -23,6 +23,8 @@ class TokenResponse(BaseModel):
     user: "UserResponse"
 
 class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     username: str
     email: str
@@ -30,9 +32,6 @@ class UserResponse(BaseModel):
     role: str
     is_active: bool
     created_at: Optional[datetime] = None
-
-    class Config:
-        from_attributes = True
 
 class PasswordChangeRequest(BaseModel):
     current_password: str
@@ -72,6 +71,8 @@ class SeverityDistribution(BaseModel):
 
 # ---- Traffic Schemas ----
 class TrafficRecordResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     timestamp: Optional[datetime] = None
     source_ip: str = "0.0.0.0"
@@ -89,9 +90,6 @@ class TrafficRecordResponse(BaseModel):
     confidence: Optional[float] = None
     model_used: Optional[str] = None
     data_source: str = "csv_import"
-
-    class Config:
-        from_attributes = True
 
 class TrafficUploadResponse(BaseModel):
     message: str
@@ -114,6 +112,8 @@ class TrafficAnalyzeResponse(BaseModel):
 
 # ---- Alert Schemas ----
 class AlertResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     timestamp: Optional[datetime] = None
     source_ip: str = ""
@@ -135,9 +135,6 @@ class AlertResponse(BaseModel):
     resolved_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
-
 class AlertUpdateRequest(BaseModel):
     status: Optional[str] = None
     notes: Optional[str] = None
@@ -148,6 +145,8 @@ class AlertNoteRequest(BaseModel):
 
 # ---- Dataset Schemas ----
 class DatasetResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     name: str
     filename: str
@@ -165,9 +164,6 @@ class DatasetResponse(BaseModel):
     data_source: str = ""
     uploaded_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
-
 class DatasetPreview(BaseModel):
     columns: List[str] = []
     rows: List[Dict[str, Any]] = []
@@ -176,6 +172,8 @@ class DatasetPreview(BaseModel):
 
 # ---- ML Model Schemas ----
 class MLModelResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     name: str
     display_name: str
@@ -196,9 +194,6 @@ class MLModelResponse(BaseModel):
     trained_at: Optional[datetime] = None
     notes: str = ""
 
-    class Config:
-        from_attributes = True
-
 class TrainRequest(BaseModel):
     dataset_id: int
     algorithms: List[str] = ["random_forest", "decision_tree", "logistic_regression"]
@@ -206,12 +201,14 @@ class TrainRequest(BaseModel):
 class PredictRequest(BaseModel):
     features: Dict[str, Any]
     model_name: Optional[str] = None
+    save_alert: bool = True
 
 class PredictResponse(BaseModel):
     prediction: str
     attack_category: str = "N/A"
     confidence: float = 0.0
     model_used: str = ""
+    alert_id: Optional[int] = None
 
 
 # ---- Report Schemas ----

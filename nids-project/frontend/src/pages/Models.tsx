@@ -31,6 +31,8 @@ export const Models: React.FC = () => {
   const [datasets, setDatasets] = useState<Dataset[]>([]);
   const [selectedDatasetId, setSelectedDatasetId] = useState<number | null>(null);
   const [training, setTraining] = useState<boolean>(false);
+  const [trainingAlgo, setTrainingAlgo] = useState<string | null>(null);
+  const [generatingDataset, setGeneratingDataset] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
 
   const toast = useToast();
@@ -76,6 +78,42 @@ export const Models: React.FC = () => {
     }
   };
 
+  const handleGenerateDataset = async () => {
+    setGeneratingDataset(true);
+    try {
+      const res = await datasetsApi.generateSample(1000);
+      toast.success(res.message);
+      await loadData();
+      if (res.dataset_id) {
+        setSelectedDatasetId(res.dataset_id);
+      }
+    } catch (e: any) {
+      toast.error(e.response?.data?.detail || 'Failed to generate dataset');
+    } finally {
+      setGeneratingDataset(false);
+    }
+  };
+
+  const handleTrainSingle = async (algo: string, displayName: string) => {
+    if (!selectedDatasetId) {
+      toast.error('Please select or upload a dataset first');
+      return;
+    }
+    setTrainingAlgo(algo);
+    try {
+      const res = await modelsApi.train({
+        dataset_id: selectedDatasetId,
+        algorithms: [algo],
+      });
+      toast.success(`Trained ${displayName}: ${res.message}`);
+      loadData();
+    } catch (e: any) {
+      toast.error(e.response?.data?.detail || `Failed to train ${displayName}`);
+    } finally {
+      setTrainingAlgo(null);
+    }
+  };
+
   const handleActivate = async (modelId: number, displayName: string) => {
     try {
       await modelsApi.activate(modelId);
@@ -108,17 +146,28 @@ export const Models: React.FC = () => {
 
         {/* Training controls */}
         <div className="flex flex-wrap items-center gap-3">
-          <select
-            value={selectedDatasetId || ''}
-            onChange={(e) => setSelectedDatasetId(Number(e.target.value))}
-            className="rounded-lg border border-slate-700 bg-[#111726] px-3 py-2 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none"
-          >
-            {datasets.map((d) => (
-              <option key={d.id} value={d.id}>
-                Dataset: {d.name} ({d.num_rows} rows)
-              </option>
-            ))}
-          </select>
+          {datasets.length === 0 ? (
+            <button
+              onClick={handleGenerateDataset}
+              disabled={generatingDataset}
+              className="flex items-center gap-2 rounded-lg bg-emerald-600/20 border border-emerald-500/30 px-3.5 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-600/30 transition-all disabled:opacity-50"
+            >
+              <RefreshCw className={`h-4 w-4 ${generatingDataset ? 'animate-spin' : ''}`} />
+              <span>{generatingDataset ? 'Generating Demo Data...' : 'Generate Demo Dataset'}</span>
+            </button>
+          ) : (
+            <select
+              value={selectedDatasetId || ''}
+              onChange={(e) => setSelectedDatasetId(Number(e.target.value))}
+              className="rounded-lg border border-slate-700 bg-[#111726] px-3 py-2 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none"
+            >
+              {datasets.map((d) => (
+                <option key={d.id} value={d.id}>
+                  Dataset: {d.name} ({d.num_rows} rows)
+                </option>
+              ))}
+            </select>
+          )}
 
           <button
             onClick={handleTrainAll}
@@ -242,24 +291,35 @@ export const Models: React.FC = () => {
               </div>
 
               {/* Action */}
-              <button
-                onClick={() => handleActivate(m.id, m.display_name)}
-                disabled={m.is_active}
-                className={`w-full py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
-                  m.is_active
-                    ? 'bg-slate-800 text-slate-400 cursor-default'
-                    : 'bg-[#182032] border border-slate-700 text-slate-200 hover:bg-cyan-600 hover:text-white hover:border-cyan-500'
-                }`}
-              >
-                {m.is_active ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-cyan-400" />
-                    <span>Current Active Model</span>
-                  </>
-                ) : (
-                  <span>Set as Active Model</span>
-                )}
-              </button>
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  onClick={() => handleTrainSingle(m.algorithm, m.display_name)}
+                  disabled={trainingAlgo === m.algorithm || training || datasets.length === 0}
+                  className="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-[#0c101c] border border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white transition-all disabled:opacity-50 flex items-center justify-center gap-1"
+                  title="Retrain only this model"
+                >
+                  <RefreshCw className={`h-3 w-3 ${trainingAlgo === m.algorithm ? 'animate-spin text-cyan-400' : ''}`} />
+                  <span>{trainingAlgo === m.algorithm ? 'Training...' : 'Retrain'}</span>
+                </button>
+                <button
+                  onClick={() => handleActivate(m.id, m.display_name)}
+                  disabled={m.is_active}
+                  className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
+                    m.is_active
+                      ? 'bg-slate-800 text-slate-400 cursor-default'
+                      : 'bg-[#182032] border border-slate-700 text-slate-200 hover:bg-cyan-600 hover:text-white hover:border-cyan-500'
+                  }`}
+                >
+                  {m.is_active ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-cyan-400" />
+                      <span>Active</span>
+                    </>
+                  ) : (
+                    <span>Set Active</span>
+                  )}
+                </button>
+              </div>
             </div>
           );
         })}

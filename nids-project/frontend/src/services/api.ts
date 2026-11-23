@@ -143,6 +143,10 @@ export const trafficApi = {
     const res = await api.post('/traffic/analyze', data);
     return res.data;
   },
+  analyzeSingle: async (id: number, model_name?: string) => {
+    const res = await api.post(`/traffic/${id}/analyze`, null, { params: { model_name } });
+    return res.data;
+  },
 };
 
 // Alerts APIs
@@ -226,8 +230,40 @@ export const reportsApi = {
     const res = await api.get(`/reports/summary?days=${days}`);
     return res.data;
   },
-  exportTrafficUrl: () => '/api/reports/traffic/export',
-  exportAlertsUrl: () => '/api/reports/alerts/export',
+  exportTrafficUrl: () => {
+    const token = localStorage.getItem('nids_token');
+    return token ? `/api/reports/traffic/export?token=${token}` : '/api/reports/traffic/export';
+  },
+  exportAlertsUrl: () => {
+    const token = localStorage.getItem('nids_token');
+    return token ? `/api/reports/alerts/export?token=${token}` : '/api/reports/alerts/export';
+  },
+  downloadTrafficCsv: async () => {
+    const res = await api.get('/reports/traffic/export', { responseType: 'blob' });
+    const blob = new Blob([res.data], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    const dateStr = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    link.setAttribute('download', `traffic_export_${dateStr}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
+  downloadAlertsCsv: async () => {
+    const res = await api.get('/reports/alerts/export', { responseType: 'blob' });
+    const blob = new Blob([res.data], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    const dateStr = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    link.setAttribute('download', `alerts_export_${dateStr}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
 };
 
 // Monitoring APIs

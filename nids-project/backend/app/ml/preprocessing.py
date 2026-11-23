@@ -55,6 +55,55 @@ BINARY_LABEL = 'is_attack'
 MULTI_LABEL = 'attack_category'
 
 
+def infer_attack_category(features: dict) -> str:
+    """
+    Infer attack category (DoS, Probe, R2L, U2R) from connection features
+    when no ground-truth label is present.
+    """
+    # 1. Check for U2R (User to Root) privilege escalation
+    root_shell = int(features.get('root_shell', 0) or 0)
+    su_attempted = int(features.get('su_attempted', 0) or 0)
+    num_root = int(features.get('num_root', 0) or 0)
+    num_file_creations = int(features.get('num_file_creations', 0) or 0)
+    if root_shell > 0 or su_attempted > 0 or num_root > 0 or num_file_creations > 0:
+        return 'U2R'
+
+    # 2. Check for R2L (Remote to Local) brute-force / unauthorized access
+    num_failed_logins = int(features.get('num_failed_logins', 0) or 0)
+    hot = int(features.get('hot', 0) or 0)
+    service = str(features.get('service', '')).lower()
+    logged_in = int(features.get('logged_in', 0) or 0)
+    if num_failed_logins > 0 or hot > 1:
+        return 'R2L'
+    if service in ['ftp', 'ftp_data', 'telnet', 'imap', 'pop_3', 'smtp'] and logged_in == 0:
+        src_bytes = int(features.get('src_bytes', 0) or 0)
+        if 0 < src_bytes < 1000:
+            return 'R2L'
+
+    # 3. Check for Probe (Network reconnaissance / port scanning)
+    diff_srv_rate = float(features.get('diff_srv_rate', 0.0) or 0.0)
+    dst_host_diff_srv_rate = float(features.get('dst_host_diff_srv_rate', 0.0) or 0.0)
+    dst_host_same_src_port_rate = float(features.get('dst_host_same_src_port_rate', 0.0) or 0.0)
+    flag = str(features.get('flag', '')).upper()
+    if diff_srv_rate >= 0.35 or dst_host_diff_srv_rate >= 0.35 or flag in ['REJ', 'RSTO', 'SH'] or dst_host_same_src_port_rate >= 0.6:
+        return 'Probe'
+
+    # 4. Check for DoS (Denial of Service)
+    serror_rate = float(features.get('serror_rate', 0.0) or 0.0)
+    srv_serror_rate = float(features.get('srv_serror_rate', 0.0) or 0.0)
+    count = int(features.get('count', 0) or 0)
+    src_bytes = int(features.get('src_bytes', 0) or 0)
+    if serror_rate >= 0.25 or srv_serror_rate >= 0.25 or flag in ['S0', 'RSTR', 'RSTOS0'] or (count >= 50 and src_bytes == 0):
+        return 'DoS'
+
+    # Fallback heuristic
+    if count >= 30:
+        return 'DoS'
+    if diff_srv_rate > 0.1:
+        return 'Probe'
+    return 'DoS'
+
+
 def load_nsl_kdd(filepath: str, has_header: bool = True) -> pd.DataFrame:
     """Load an NSL-KDD format CSV file."""
     try:

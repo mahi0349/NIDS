@@ -21,7 +21,7 @@ from app.models.alert import SecurityAlert
 from app.models.dataset import Dataset
 from app.models.audit_log import AuditLog
 from app.ml.engine import predict_single, predict_batch, get_available_models
-from app.ml.preprocessing import ATTACK_CATEGORY_MAP
+from app.ml.preprocessing import ATTACK_CATEGORY_MAP, infer_attack_category
 from app.schemas.schemas import (
     TrafficRecordResponse, TrafficUploadResponse,
     TrafficAnalyzeRequest, TrafficAnalyzeResponse,
@@ -70,8 +70,10 @@ async def upload_traffic(
     errors = []
     imported = 0
     
-    for i, row in enumerate(rows):
+    for i, raw_row in enumerate(rows):
         try:
+            # Normalize keys to stripped lowercase
+            row = {str(k).strip().lower(): v for k, v in raw_row.items() if k is not None}
             record = TrafficRecord(
                 source_ip=row.get('source_ip', row.get('src_ip', '0.0.0.0')),
                 destination_ip=row.get('destination_ip', row.get('dst_ip', '0.0.0.0')),
@@ -365,12 +367,15 @@ def analyze_traffic(
                 original_label = raw.get('label')
                 # Map original label to category
                 if original_label:
-                    original_label_clean = original_label.strip().lower().rstrip('.')
+                    original_label_clean = str(original_label).strip().lower().rstrip('.')
                     attack_cat = ATTACK_CATEGORY_MAP.get(original_label_clean, 'unknown')
                     if result['prediction'] == 'attack' and attack_cat != 'normal':
                         result['attack_category'] = attack_cat
             except Exception:
                 pass
+            
+            if result['prediction'] == 'attack' and result.get('attack_category', 'unknown') in ('unknown', 'N/A'):
+                result['attack_category'] = infer_attack_category(features)
             
             # Check if detection result already exists
             existing = db.query(DetectionResult).filter(
@@ -435,3 +440,119 @@ def analyze_traffic(
         attack_count=attack_count,
         alerts_generated=alerts_generated,
     )
+
+
+@router.post("/{record_id}/analyze")
+def analyze_single_traffic_record(
+    record_id: int,
+    model_name: Optional[str] = Query(None),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Analyze a single traffic record on demand."""
+    rec = db.query(TrafficRecord).filter(TrafficRecord.id == record_id).first()
+    if not rec:
+        raise HTTPException(status_code=404, detail="Traffic record not found")
+    
+    available = get_available_models()
+    if not available:
+        raise HTTPException(status_code=400, detail="No trained models available. Train a model first.")
+    
+    chosen_model = model_name or available[0]
+    if chosen_model not in available:
+        raise HTTPException(status_code=400, detail=f"Model '{chosen_model}' not available. Available: {available}")
+    
+    features = {
+        'duration': rec.duration,
+        'protocol_type': rec.protocol,
+        'service': rec.service,
+        'flag': rec.flag,
+        'src_bytes': rec.src_bytes,
+        'dst_bytes': rec.dst_bytes,
+        'land': rec.land,
+        'wrong_fragment': rec.wrong_fragment,
+        'urgent': rec.urgent,
+        'hot': rec.hot,
+        'num_failed_logins': rec.num_failed_logins,
+        'logged_in': rec.logged_in,
+        'num_compromised': rec.num_compromised,
+        'root_shell': rec.root_shell,
+        'su_attempted': rec.su_attempted,
+        'num_root': rec.num_root,
+        'num_file_creations': rec.num_file_creations,
+        'num_shells': rec.num_shells,
+        'num_access_files': rec.num_access_files,
+        'num_outbound_cmds': 0,
+        'is_host_login': 0,
+        'is_guest_login': 0,
+        'count': rec.count,
+        'srv_count': rec.srv_count,
+        'serror_rate': rec.serror_rate,
+        'srv_serror_rate': rec.srv_serror_rate,
+        'rerror_rate': rec.rerror_rate,
+        'srv_rerror_rate': rec.srv_rerror_rate,
+        'same_srv_rate': rec.same_srv_rate,
+        'diff_srv_rate': rec.diff_srv_rate,
+        'srv_diff_host_rate': 0,
+        'dst_host_count': rec.dst_host_count,
+        'dst_host_srv_count': rec.dst_host_srv_count,
+        'dst_host_same_srv_rate': rec.dst_host_same_srv_rate,
+        'dst_host_diff_srv_rate': rec.dst_host_diff_srv_rate,
+        'dst_host_same_src_port_rate': rec.dst_host_same_src_port_rate,
+        'dst_host_srv_diff_host_rate': 0,
+        'dst_host_serror_rate': rec.dst_host_serror_rate,
+        'dst_host_srv_serror_rate': rec.dst_host_srv_serror_rate,
+        'dst_host_rerror_rate': rec.dst_host_rerror_rate,
+        'dst_host_srv_rerror_rate': rec.dst_host_srv_rerror_rate,
+    }
+    
+    result = predict_single(features, chosen_model)
+    if result['prediction'] == 'attack' and result.get('attack_category', 'unknown') in ('unknown', 'N/A'):
+        result['attack_category'] = infer_attack_category(features)
+    
+    existing = db.query(DetectionResult).filter(DetectionResult.traffic_record_id == rec.id).first()
+    if existing:
+        existing.prediction = result['prediction']
+        existing.confidence = result['confidence']
+        existing.model_used = chosen_model
+        existing.attack_category = result['attack_category']
+        existing.predicted_at = datetime.now(timezone.utc)
+    else:
+        det = DetectionResult(
+            traffic_record_id=rec.id,
+            prediction=result['prediction'],
+            attack_category=result['attack_category'],
+            confidence=result['confidence'],
+            model_used=chosen_model,
+        )
+        db.add(det)
+    
+    alert_created = False
+    if result['prediction'] == 'attack':
+        severity = _determine_severity(result['confidence'], result['attack_category'])
+        alert = SecurityAlert(
+            source_ip=rec.source_ip,
+            destination_ip=rec.destination_ip,
+            source_port=rec.source_port,
+            destination_port=rec.destination_port,
+            protocol=rec.protocol,
+            attack_category=result['attack_category'],
+            severity=severity,
+            confidence=result['confidence'],
+            description=f"Intrusion detected: {result['attack_category']} attack from {rec.source_ip} to {rec.destination_ip}",
+            model_used=chosen_model,
+            traffic_record_id=rec.id,
+            status="new",
+        )
+        db.add(alert)
+        alert_created = True
+    
+    db.commit()
+    return {
+        "message": f"Record #{record_id} classified as {result['prediction'].upper()}",
+        "prediction": result['prediction'],
+        "attack_category": result['attack_category'],
+        "confidence": result['confidence'],
+        "model_used": chosen_model,
+        "alert_created": alert_created,
+    }

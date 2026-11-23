@@ -160,6 +160,7 @@ export interface PredictionResult {
   attack_category: string;
   confidence: number;
   model_used: string;
+  alert_id?: number | null;
 }
 
 export interface MonitoringStatus {

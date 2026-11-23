@@ -39,6 +39,7 @@ export const Traffic: React.FC = () => {
   const [analyzing, setAnalyzing] = useState<boolean>(false);
   const [models, setModels] = useState<MLModel[]>([]);
   const [selectedModel, setSelectedModel] = useState<string>('random_forest');
+  const [analyzingRecordId, setAnalyzingRecordId] = useState<number | null>(null);
 
   // Record details drawer
   const [detailRecord, setDetailRecord] = useState<TrafficRecordDetail | null>(null);
@@ -128,6 +129,36 @@ export const Traffic: React.FC = () => {
     }
   };
 
+  const handleAnalyzeSingle = async (id: number) => {
+    setAnalyzingRecordId(id);
+    try {
+      const res = await trafficApi.analyzeSingle(id, selectedModel);
+      toast.success(res.message);
+      fetchTraffic();
+      if (detailRecord && detailRecord.id === id) {
+        const detail = await trafficApi.get(id);
+        setDetailRecord(detail);
+      }
+    } catch (e: any) {
+      toast.error(e.response?.data?.detail || 'Failed to analyze record');
+    } finally {
+      setAnalyzingRecordId(null);
+    }
+  };
+
+  const handleResetFilters = () => {
+    setSearch('');
+    setProtocol('');
+    setPrediction('');
+    setDataSource('');
+    setPage(1);
+    trafficApi.list({ page: 1, page_size: pageSize }).then((res) => {
+      setRecords(res.items);
+      setTotal(res.total);
+      setTotalPages(res.total_pages);
+    });
+  };
+
   const handleViewDetail = async (id: number) => {
     setLoadingDetail(true);
     try {
@@ -159,14 +190,29 @@ export const Traffic: React.FC = () => {
             <span>Upload Traffic CSV</span>
           </button>
 
-          <button
-            onClick={handleRunAnalysis}
-            disabled={analyzing}
-            className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 px-3.5 py-2 text-xs font-semibold text-white shadow-lg shadow-cyan-500/20 hover:from-blue-500 hover:to-cyan-500 transition-all disabled:opacity-50"
-          >
-            <Play className={`h-4 w-4 ${analyzing ? 'animate-spin' : ''}`} />
-            <span>{analyzing ? 'Running Detection...' : 'Run Detection Engine'}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <select
+              value={selectedModel}
+              onChange={(e) => setSelectedModel(e.target.value)}
+              className="rounded-lg border border-slate-700 bg-[#111726] px-3 py-2 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none"
+              title="Select detection model"
+            >
+              {models.map((m) => (
+                <option key={m.id} value={m.name}>
+                  Model: {m.display_name}
+                </option>
+              ))}
+            </select>
+
+            <button
+              onClick={handleRunAnalysis}
+              disabled={analyzing}
+              className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 px-3.5 py-2 text-xs font-semibold text-white shadow-lg shadow-cyan-500/20 hover:from-blue-500 hover:to-cyan-500 transition-all disabled:opacity-50"
+            >
+              <Play className={`h-4 w-4 ${analyzing ? 'animate-spin' : ''}`} />
+              <span>{analyzing ? 'Running Detection...' : 'Run Detection Engine'}</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -239,13 +285,7 @@ export const Traffic: React.FC = () => {
           {(search || protocol || prediction || dataSource) && (
             <button
               type="button"
-              onClick={() => {
-                setSearch('');
-                setProtocol('');
-                setPrediction('');
-                setDataSource('');
-                setPage(1);
-              }}
+              onClick={handleResetFilters}
               className="text-xs text-slate-400 hover:text-slate-200 underline"
             >
               Reset
@@ -325,13 +365,23 @@ export const Traffic: React.FC = () => {
                       {rec.confidence != null ? `${(rec.confidence * 100).toFixed(1)}%` : '-'}
                     </td>
                     <td className="py-2.5 px-4">
-                      <button
-                        onClick={() => handleViewDetail(rec.id)}
-                        className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-cyan-400"
-                        title="View Full Feature Vector"
-                      >
-                        <Eye className="h-4 w-4" />
-                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => handleViewDetail(rec.id)}
+                          className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-cyan-400"
+                          title="View Full Feature Vector"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => handleAnalyzeSingle(rec.id)}
+                          disabled={analyzingRecordId === rec.id}
+                          className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-emerald-400 disabled:opacity-50"
+                          title="Classify Record with ML Model"
+                        >
+                          <Play className={`h-3.5 w-3.5 ${analyzingRecordId === rec.id ? 'animate-spin text-emerald-400' : ''}`} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -473,6 +523,15 @@ export const Traffic: React.FC = () => {
                 </div>
               )}
             </div>
+
+            <button
+              onClick={() => handleAnalyzeSingle(detailRecord.id)}
+              disabled={analyzingRecordId === detailRecord.id}
+              className="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
+            >
+              <Play className={`h-4 w-4 ${analyzingRecordId === detailRecord.id ? 'animate-spin' : ''}`} />
+              <span>{analyzingRecordId === detailRecord.id ? 'Evaluating Record...' : `Classify Record with ${selectedModel}`}</span>
+            </button>
 
             {/* Network Attributes Grid */}
             <div>

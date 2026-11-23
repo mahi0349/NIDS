@@ -24,7 +24,10 @@ from sklearn.metrics import (
 from sklearn.pipeline import Pipeline
 
 from app.core.config import settings
-from app.ml.preprocessing import preprocess_dataset, preprocess_single_record
+from app.ml.preprocessing import (
+    preprocess_dataset, preprocess_single_record,
+    infer_attack_category, ATTACK_CATEGORY_MAP
+)
 
 
 ALGORITHM_MAP = {
@@ -220,11 +223,19 @@ def predict_single(record: dict, algorithm: str = None) -> Dict:
     
     pred_label = 'attack' if prediction == 1 else 'normal'
     
+    attack_category = 'N/A'
+    if pred_label == 'attack':
+        orig = str(record.get('label', '')).strip().lower().rstrip('.')
+        if orig and orig in ATTACK_CATEGORY_MAP and ATTACK_CATEGORY_MAP[orig] != 'normal':
+            attack_category = ATTACK_CATEGORY_MAP[orig]
+        else:
+            attack_category = infer_attack_category(record)
+    
     return {
         'prediction': pred_label,
         'confidence': round(confidence, 4),
         'model_used': algorithm,
-        'attack_category': 'unknown' if pred_label == 'attack' else 'N/A',
+        'attack_category': attack_category,
     }
 
 
@@ -253,11 +264,19 @@ def predict_batch(records: List[dict], algorithm: str = None) -> List[Dict]:
                 confidence = 1.0
             
             pred_label = 'attack' if prediction == 1 else 'normal'
+            attack_category = 'N/A'
+            if pred_label == 'attack':
+                orig = str(record.get('label', '')).strip().lower().rstrip('.')
+                if orig and orig in ATTACK_CATEGORY_MAP and ATTACK_CATEGORY_MAP[orig] != 'normal':
+                    attack_category = ATTACK_CATEGORY_MAP[orig]
+                else:
+                    attack_category = infer_attack_category(record)
+            
             results.append({
                 'prediction': pred_label,
                 'confidence': round(confidence, 4),
                 'model_used': algorithm,
-                'attack_category': 'unknown' if pred_label == 'attack' else 'N/A',
+                'attack_category': attack_category,
             })
         except Exception as e:
             results.append({

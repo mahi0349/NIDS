@@ -13,6 +13,8 @@ from app.core.config import settings
 from app.models.user import User
 from app.models.dataset import Dataset
 from app.models.ml_model import MLModel
+from app.models.traffic import TrafficRecord, DetectionResult
+from app.models.alert import SecurityAlert
 from app.models.audit_log import AuditLog
 from app.ml.engine import train_all_models, predict_single, get_available_models, ALGORITHM_MAP
 from app.schemas.schemas import (
@@ -171,6 +173,7 @@ def compare_models(
 def predict(
     request: PredictRequest,
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     available = get_available_models()
     if not available:
@@ -182,8 +185,80 @@ def predict(
     
     try:
         result = predict_single(request.features, model_name)
-        return PredictResponse(**result)
+        alert_id = None
+
+        # When an attack is detected and save_alert is True, persist detection and create security alert
+        if request.save_alert and result['prediction'] == 'attack':
+            src_ip = str(request.features.get('source_ip', '192.168.1.105'))
+            dst_ip = str(request.features.get('destination_ip', '10.0.0.1'))
+            src_port = int(request.features.get('source_port', 49152) or 0)
+            dst_port = int(request.features.get('destination_port', 80) or 0)
+            protocol = str(request.features.get('protocol_type', request.features.get('protocol', 'tcp'))).upper()
+            
+            rec = TrafficRecord(
+                timestamp=datetime.now(timezone.utc),
+                source_ip=src_ip,
+                destination_ip=dst_ip,
+                source_port=src_port,
+                destination_port=dst_port,
+                protocol=protocol,
+                duration=float(request.features.get('duration', 0.0) or 0.0),
+                src_bytes=int(request.features.get('src_bytes', 0) or 0),
+                dst_bytes=int(request.features.get('dst_bytes', 0) or 0),
+                service=str(request.features.get('service', 'http')),
+                flag=str(request.features.get('flag', 'SF')),
+                count=int(request.features.get('count', 0) or 0),
+                srv_count=int(request.features.get('srv_count', 0) or 0),
+                serror_rate=float(request.features.get('serror_rate', 0.0) or 0.0),
+                raw_features=json.dumps(request.features),
+                data_source="live_console",
+            )
+            db.add(rec)
+            db.flush()
+
+            det = DetectionResult(
+                traffic_record_id=rec.id,
+                prediction="attack",
+                attack_category=result['attack_category'],
+                confidence=result['confidence'],
+                model_used=model_name,
+                predicted_at=datetime.now(timezone.utc),
+            )
+            db.add(det)
+
+            conf = result['confidence']
+            cat = result['attack_category']
+            sev = 'critical' if cat in ['U2R', 'R2L'] or conf >= 0.95 else ('high' if conf >= 0.85 else ('medium' if conf >= 0.70 else 'low'))
+            
+            alert = SecurityAlert(
+                timestamp=datetime.now(timezone.utc),
+                source_ip=src_ip,
+                destination_ip=dst_ip,
+                source_port=src_port,
+                destination_port=dst_port,
+                protocol=protocol,
+                attack_category=cat,
+                severity=sev,
+                confidence=conf,
+                description=f"Console inference flagged {cat} attack: {model_name} classifier (confidence: {conf:.1%})",
+                model_used=model_name,
+                traffic_record_id=rec.id,
+                status="new",
+            )
+            db.add(alert)
+            db.commit()
+            db.refresh(alert)
+            alert_id = alert.id
+
+        return PredictResponse(
+            prediction=result['prediction'],
+            attack_category=result['attack_category'],
+            confidence=result['confidence'],
+            model_used=result['model_used'],
+            alert_id=alert_id,
+        )
     except Exception as e:
+        db.rollback()
         raise HTTPException(status_code=500, detail=f"Prediction failed: {str(e)}")
 
 

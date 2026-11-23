@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { Bell, ShieldCheck, Clock, Server } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { dashboardApi } from '../../services/api';
@@ -75,7 +76,13 @@ export const Header: React.FC = () => {
             <div className="absolute right-0 mt-2 w-80 rounded-xl border border-slate-800 bg-[#111726] p-3 shadow-2xl z-50">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2 mb-2">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">Security Alerts</h4>
-                <a href="/alerts" className="text-[11px] text-cyan-400 hover:underline">View all</a>
+                <Link
+                  to="/alerts"
+                  onClick={() => setShowAlertMenu(false)}
+                  className="text-[11px] text-cyan-400 hover:underline"
+                >
+                  View all
+                </Link>
               </div>
               {recentAlerts.length === 0 ? (
                 <p className="text-xs text-slate-500 py-3 text-center">No alerts recorded</p>

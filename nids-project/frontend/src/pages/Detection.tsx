@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Crosshair,
   BrainCircuit,
@@ -462,7 +463,10 @@ export const Detection: React.FC = () => {
                       <span className="text-amber-400 font-bold">{result.attack_category}</span>
                     </p>
                     <p className="text-[11px] text-slate-500">
-                      Security alert automatically dispatched to alerts triage table.
+                      Security alert {result.alert_id ? `#${result.alert_id}` : ''} automatically dispatched to{' '}
+                      <Link to="/alerts" className="text-cyan-400 hover:underline">
+                        alerts triage table &rarr;
+                      </Link>
                     </p>
                   </div>
                 )}

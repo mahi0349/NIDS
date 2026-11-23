@@ -26,10 +26,10 @@ from app.models.user import User
 
 
 def _create_initial_admin():
-    """Create initial admin user if none exists."""
+    """Create initial admin user if configured admin does not exist."""
     db = SessionLocal()
     try:
-        admin = db.query(User).filter(User.role == "admin").first()
+        admin = db.query(User).filter(User.username == settings.ADMIN_USERNAME).first()
         if not admin:
             password = settings.ADMIN_PASSWORD or "admin123"
             admin_user = User(

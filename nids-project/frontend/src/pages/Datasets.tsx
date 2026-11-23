@@ -29,6 +29,7 @@ export const Datasets: React.FC = () => {
   const [previewDataset, setPreviewDataset] = useState<Dataset | null>(null);
   const [previewRows, setPreviewRows] = useState<any[]>([]);
   const [loadingPreview, setLoadingPreview] = useState<boolean>(false);
+  const [trainingDatasetId, setTrainingDatasetId] = useState<number | null>(null);
 
   const [loading, setLoading] = useState<boolean>(true);
   const toast = useToast();
@@ -90,6 +91,22 @@ export const Datasets: React.FC = () => {
       toast.error('Failed to load dataset preview');
     } finally {
       setLoadingPreview(false);
+    }
+  };
+
+  const handleTrainDataset = async (datasetId: number, datasetName: string) => {
+    setTrainingDatasetId(datasetId);
+    try {
+      const res = await modelsApi.train({
+        dataset_id: datasetId,
+        algorithms: ['random_forest', 'decision_tree', 'logistic_regression'],
+      });
+      toast.success(`Trained models on ${datasetName}: ${res.message}`);
+      loadDatasets();
+    } catch (err: any) {
+      toast.error(err.response?.data?.detail || 'Training on dataset failed');
+    } finally {
+      setTrainingDatasetId(null);
     }
   };
 
@@ -190,13 +207,24 @@ export const Datasets: React.FC = () => {
                       {d.uploaded_at ? new Date(d.uploaded_at).toLocaleDateString() : 'N/A'}
                     </td>
                     <td className="py-3 px-4">
-                      <button
-                        onClick={() => handleOpenPreview(d)}
-                        className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-cyan-400"
-                        title="Inspect Dataset & Class Distribution"
-                      >
-                        <Eye className="h-4 w-4" />
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleOpenPreview(d)}
+                          className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-cyan-400"
+                          title="Inspect Dataset & Class Distribution"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => handleTrainDataset(d.id, d.name)}
+                          disabled={trainingDatasetId === d.id}
+                          className="flex items-center gap-1 rounded bg-blue-600/20 border border-blue-500/30 px-2 py-0.5 text-[11px] font-semibold text-cyan-300 hover:bg-blue-600/40 disabled:opacity-50"
+                          title="Train ML models on this dataset"
+                        >
+                          <Play className={`h-3 w-3 ${trainingDatasetId === d.id ? 'animate-spin text-cyan-400' : ''}`} />
+                          <span>{trainingDatasetId === d.id ? 'Training...' : 'Train Models'}</span>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
