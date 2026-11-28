@@ -6,13 +6,10 @@ import {
   Play,
   ShieldCheck,
   ShieldAlert,
-  Zap,
   Info,
   Sliders,
-  CheckCircle,
 } from 'lucide-react';
 import { modelsApi } from '../services/api';
-import { Badge } from '../components/common/Badge';
 import { useToast } from '../components/common/Toast';
 import { MLModel, PredictionResult } from '../types';
 
@@ -174,7 +171,9 @@ export const Detection: React.FC = () => {
         model_name: selectedModel,
       });
       setResult(res);
-      toast.info(`Prediction: ${res.prediction.toUpperCase()} (${(res.confidence * 100).toFixed(1)}% confidence)`);
+      toast.info(
+        `Prediction: ${res.prediction.toUpperCase()} (${(res.confidence * 100).toFixed(1)}% confidence)`
+      );
     } catch (e: any) {
       toast.error(e.response?.data?.detail || 'Inference failed');
     } finally {
@@ -189,17 +188,21 @@ export const Detection: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h2 className="text-xl font-bold tracking-tight text-white">Intrusion Detection Inference Console</h2>
-        <p className="text-xs text-slate-400">
-          Run live model inference against custom or simulated packet feature vectors
+      <div className="border-b border-slate-800/70 pb-5">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+          Intrusion Detection Inference Console
+        </h2>
+        <p className="mt-1 text-xs text-slate-400">
+          Run live model inference against custom or simulated NSL-KDD packet feature vectors
         </p>
       </div>
 
       {/* Model Selection Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#1e293b] bg-[#111726] p-4 shadow-lg">
+      <div className="soc-card flex flex-wrap items-center justify-between gap-4 rounded-xl p-4">
         <div className="flex items-center gap-3">
-          <BrainCircuit className="h-5 w-5 text-cyan-400" />
+          <div className="rounded-lg border border-cyan-500/25 bg-cyan-500/10 p-2 text-cyan-400">
+            <BrainCircuit className="h-5 w-5" />
+          </div>
           <div>
             <h3 className="text-sm font-bold text-white">Inference Engine</h3>
             <p className="text-xs text-slate-400">Select active scikit-learn classifier pipeline</p>
@@ -207,11 +210,11 @@ export const Detection: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-3">
-          <label className="text-xs text-slate-400">Active Model:</label>
+          <label className="text-xs font-medium text-slate-400">Active Model:</label>
           <select
             value={selectedModel}
             onChange={(e) => setSelectedModel(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-[#0a0d14] px-3 py-1.5 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none font-semibold"
+            className="rounded-lg border border-slate-700 bg-[#070b13] px-3 py-2 text-xs font-semibold text-slate-200 focus:border-cyan-500 focus:outline-none"
           >
             {models.map((m) => (
               <option key={m.id} value={m.name}>
@@ -223,36 +226,49 @@ export const Detection: React.FC = () => {
       </div>
 
       {/* Presets Grid */}
-      <div className="space-y-2">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-          Attack & Normal Traffic Scenarios (Presets)
+      <div className="space-y-2.5">
+        <h3 className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">
+          Attack &amp; Normal Traffic Scenarios (Presets)
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3">
-          {ATTACK_PRESETS.map((p) => (
-            <button
-              key={p.name}
-              onClick={() => handleSelectPreset(p)}
-              className={`text-left p-3 rounded-xl border transition-all ${
-                activePreset === p.name
-                  ? 'border-cyan-500 bg-cyan-500/10 shadow-lg shadow-cyan-500/10'
-                  : 'border-[#1e293b] bg-[#111726] hover:border-slate-700 hover:bg-[#151c2d]'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs font-bold text-white">{p.name.split(' (')[0]}</span>
-                <span className={`h-2 w-2 rounded-full ${p.type === 'normal' ? 'bg-emerald-400' : 'bg-rose-400'}`} />
-              </div>
-              <p className="text-[11px] text-slate-400 line-clamp-2">{p.description}</p>
-            </button>
-          ))}
+          {ATTACK_PRESETS.map((p) => {
+            const isSelected = activePreset === p.name;
+            return (
+              <button
+                key={p.name}
+                onClick={() => handleSelectPreset(p)}
+                className={`text-left p-3.5 rounded-xl border transition-all ${
+                  isSelected
+                    ? 'border-cyan-500/70 bg-cyan-500/10 shadow-lg shadow-cyan-500/10 ring-1 ring-cyan-500/25'
+                    : 'border-slate-800/90 bg-[#0e1422] hover:border-slate-700 hover:bg-[#131b2e]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <span className="text-xs font-bold text-white leading-snug">
+                    {p.name.split(' (')[0]}
+                  </span>
+                  <span
+                    className={`h-2 w-2 shrink-0 rounded-full ${
+                      p.type === 'normal'
+                        ? 'bg-emerald-400 shadow-[0_0_6px_#10b981]'
+                        : 'bg-rose-400 shadow-[0_0_6px_#f43f5e]'
+                    }`}
+                  />
+                </div>
+                <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">
+                  {p.description}
+                </p>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* Feature Vector Editor & Live Result Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Features Input (2 cols) */}
-        <div className="lg:col-span-2 rounded-xl border border-[#1e293b] bg-[#111726] p-5 shadow-lg space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="lg:col-span-2 soc-card rounded-xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3.5">
             <div className="flex items-center gap-2">
               <Sliders className="h-4 w-4 text-cyan-400" />
               <h3 className="text-sm font-bold text-white">Network Flow Parameters</h3>
@@ -260,20 +276,22 @@ export const Detection: React.FC = () => {
             <button
               onClick={handlePredict}
               disabled={predicting}
-              className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-cyan-500/20 hover:from-blue-500 hover:to-cyan-500 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-cyan-500/20 hover:from-blue-500 hover:to-cyan-500 disabled:opacity-50 transition-all"
             >
-              <Play className={`h-4 w-4 ${predicting ? 'animate-spin' : ''}`} />
+              <Play className={`h-3.5 w-3.5 ${predicting ? 'animate-spin' : ''}`} />
               <span>{predicting ? 'Evaluating Vector...' : 'Execute Prediction'}</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 text-xs">
             <div>
-              <label className="text-slate-400 block mb-1">Protocol Type</label>
+              <label className="text-[11px] font-medium text-slate-400 block mb-1.5">
+                Protocol Type
+              </label>
               <select
                 value={features.protocol_type || 'tcp'}
                 onChange={(e) => handleFieldChange('protocol_type', e.target.value)}
-                className="w-full rounded border border-slate-800 bg-[#0a0d14] p-2 text-slate-200 focus:border-cyan-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-800 bg-[#070b13] p-2 text-slate-200 focus:border-cyan-500 focus:outline-none"
               >
                 <option value="tcp">TCP</option>
                 <option value="udp">UDP</option>
@@ -282,67 +300,77 @@ export const Detection: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1">Service</label>
+              <label className="text-[11px] font-medium text-slate-400 block mb-1.5">Service</label>
               <input
                 type="text"
                 value={features.service || 'http'}
                 onChange={(e) => handleFieldChange('service', e.target.value)}
-                className="w-full rounded border border-slate-800 bg-[#0a0d14] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-800 bg-[#070b13] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1">TCP Flag</label>
+              <label className="text-[11px] font-medium text-slate-400 block mb-1.5">TCP Flag</label>
               <input
                 type="text"
                 value={features.flag || 'SF'}
                 onChange={(e) => handleFieldChange('flag', e.target.value)}
-                className="w-full rounded border border-slate-800 bg-[#0a0d14] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-800 bg-[#070b13] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1">Source Bytes</label>
+              <label className="text-[11px] font-medium text-slate-400 block mb-1.5">
+                Source Bytes
+              </label>
               <input
                 type="number"
                 value={features.src_bytes ?? 0}
                 onChange={(e) => handleFieldChange('src_bytes', Number(e.target.value))}
-                className="w-full rounded border border-slate-800 bg-[#0a0d14] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-800 bg-[#070b13] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1">Destination Bytes</label>
+              <label className="text-[11px] font-medium text-slate-400 block mb-1.5">
+                Destination Bytes
+              </label>
               <input
                 type="number"
                 value={features.dst_bytes ?? 0}
                 onChange={(e) => handleFieldChange('dst_bytes', Number(e.target.value))}
-                className="w-full rounded border border-slate-800 bg-[#0a0d14] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-800 bg-[#070b13] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1">Duration (seconds)</label>
+              <label className="text-[11px] font-medium text-slate-400 block mb-1.5">
+                Duration (seconds)
+              </label>
               <input
                 type="number"
                 value={features.duration ?? 0}
                 onChange={(e) => handleFieldChange('duration', Number(e.target.value))}
-                className="w-full rounded border border-slate-800 bg-[#0a0d14] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-800 bg-[#070b13] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1">Count (Same Host Past 2s)</label>
+              <label className="text-[11px] font-medium text-slate-400 block mb-1.5">
+                Count (Same Host Past 2s)
+              </label>
               <input
                 type="number"
                 value={features.count ?? 0}
                 onChange={(e) => handleFieldChange('count', Number(e.target.value))}
-                className="w-full rounded border border-slate-800 bg-[#0a0d14] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-800 bg-[#070b13] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1">SYN Error Rate (0.0 - 1.0)</label>
+              <label className="text-[11px] font-medium text-slate-400 block mb-1.5">
+                SYN Error Rate (0.0 - 1.0)
+              </label>
               <input
                 type="number"
                 step="0.01"
@@ -350,12 +378,14 @@ export const Detection: React.FC = () => {
                 max="1"
                 value={features.serror_rate ?? 0}
                 onChange={(e) => handleFieldChange('serror_rate', Number(e.target.value))}
-                className="w-full rounded border border-slate-800 bg-[#0a0d14] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-800 bg-[#070b13] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1">Diff Service Rate (0.0 - 1.0)</label>
+              <label className="text-[11px] font-medium text-slate-400 block mb-1.5">
+                Diff Service Rate (0.0 - 1.0)
+              </label>
               <input
                 type="number"
                 step="0.01"
@@ -363,73 +393,84 @@ export const Detection: React.FC = () => {
                 max="1"
                 value={features.diff_srv_rate ?? 0}
                 onChange={(e) => handleFieldChange('diff_srv_rate', Number(e.target.value))}
-                className="w-full rounded border border-slate-800 bg-[#0a0d14] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-800 bg-[#070b13] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1">Failed Logins</label>
+              <label className="text-[11px] font-medium text-slate-400 block mb-1.5">
+                Failed Logins
+              </label>
               <input
                 type="number"
                 value={features.num_failed_logins ?? 0}
                 onChange={(e) => handleFieldChange('num_failed_logins', Number(e.target.value))}
-                className="w-full rounded border border-slate-800 bg-[#0a0d14] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-800 bg-[#070b13] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1">Root Shell (0 or 1)</label>
+              <label className="text-[11px] font-medium text-slate-400 block mb-1.5">
+                Root Shell (0 or 1)
+              </label>
               <input
                 type="number"
                 min="0"
                 max="1"
                 value={features.root_shell ?? 0}
                 onChange={(e) => handleFieldChange('root_shell', Number(e.target.value))}
-                className="w-full rounded border border-slate-800 bg-[#0a0d14] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-800 bg-[#070b13] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1">Destination Host Count</label>
+              <label className="text-[11px] font-medium text-slate-400 block mb-1.5">
+                Destination Host Count
+              </label>
               <input
                 type="number"
                 value={features.dst_host_count ?? 0}
                 onChange={(e) => handleFieldChange('dst_host_count', Number(e.target.value))}
-                className="w-full rounded border border-slate-800 bg-[#0a0d14] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-800 bg-[#070b13] p-2 text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
               />
             </div>
           </div>
         </div>
 
         {/* Prediction Output Card (1 col) */}
-        <div className="rounded-xl border border-[#1e293b] bg-[#111726] p-5 shadow-lg flex flex-col justify-between space-y-4">
+        <div className="soc-card rounded-xl p-5 flex flex-col justify-between space-y-4">
           <div>
-            <h3 className="text-sm font-bold text-white border-b border-slate-800 pb-3">
+            <h3 className="text-sm font-bold text-white border-b border-slate-800/80 pb-3.5">
               Model Inference Output
             </h3>
 
             {!result ? (
-              <div className="py-16 text-center text-slate-500 space-y-2">
-                <Crosshair className="h-8 w-8 mx-auto text-slate-600 animate-pulse" />
-                <p className="text-xs">Select a preset or edit parameters and click "Execute Prediction"</p>
+              <div className="py-14 text-center text-slate-500 space-y-3">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-800 bg-[#090d16]">
+                  <Crosshair className="h-5 w-5 text-cyan-400/70 animate-pulse" />
+                </div>
+                <p className="text-xs leading-relaxed px-4">
+                  Select a scenario preset or adjust flow parameters, then click{' '}
+                  <strong className="text-slate-300">Execute Prediction</strong>.
+                </p>
               </div>
             ) : (
-              <div className="py-6 space-y-5 animate-in fade-in duration-300">
+              <div className="py-5 space-y-5">
                 <div
                   className={`p-5 rounded-2xl border text-center ${
                     result.prediction === 'attack'
-                      ? 'bg-rose-500/10 border-rose-500/40 text-rose-300'
-                      : 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300'
+                      ? 'bg-rose-500/10 border-rose-500/40 text-rose-300 shadow-[0_0_24px_-6px_rgba(244,63,94,0.3)]'
+                      : 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300 shadow-[0_0_24px_-6px_rgba(16,185,129,0.25)]'
                   }`}
                 >
-                  <div className="flex justify-center mb-2">
+                  <div className="flex justify-center mb-2.5">
                     {result.prediction === 'attack' ? (
                       <ShieldAlert className="h-10 w-10 text-rose-400" />
                     ) : (
                       <ShieldCheck className="h-10 w-10 text-emerald-400" />
                     )}
                   </div>
-                  <h4 className="text-xl font-black uppercase tracking-wider">
+                  <h4 className="text-lg font-extrabold uppercase tracking-wider">
                     {result.prediction === 'attack' ? 'INTRUSION DETECTED' : 'NORMAL TRAFFIC'}
                   </h4>
                   <p className="text-xs mt-1 text-slate-400 font-mono">
@@ -457,15 +498,17 @@ export const Detection: React.FC = () => {
 
                 {/* Attack Category */}
                 {result.prediction === 'attack' && (
-                  <div className="rounded-lg bg-[#0c101c] p-3 border border-slate-800 text-xs space-y-1">
+                  <div className="rounded-xl bg-[#090d16] p-3.5 border border-slate-800 text-xs space-y-1.5">
                     <p className="text-slate-400">
                       <strong>Classified Category:</strong>{' '}
-                      <span className="text-amber-400 font-bold">{result.attack_category}</span>
+                      <span className="text-amber-400 font-bold font-mono">
+                        {result.attack_category}
+                      </span>
                     </p>
-                    <p className="text-[11px] text-slate-500">
-                      Security alert {result.alert_id ? `#${result.alert_id}` : ''} automatically dispatched to{' '}
-                      <Link to="/alerts" className="text-cyan-400 hover:underline">
-                        alerts triage table &rarr;
+                    <p className="text-[11px] text-slate-400">
+                      Security alert {result.alert_id ? `#${result.alert_id}` : ''} dispatched to{' '}
+                      <Link to="/alerts" className="font-semibold text-cyan-400 hover:underline">
+                        alerts triage console &rarr;
                       </Link>
                     </p>
                   </div>
@@ -474,10 +517,10 @@ export const Detection: React.FC = () => {
             )}
           </div>
 
-          <div className="rounded-lg bg-[#0c101c] p-3 border border-slate-800/80 text-[11px] text-slate-400 flex items-start gap-2">
+          <div className="rounded-xl bg-[#090d16] p-3 border border-slate-800/80 text-[11px] text-slate-400 flex items-start gap-2">
             <Info className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
-            <span>
-              Real-time inference uses standard scikit-learn pipeline encoding and normalization saved during training.
+            <span className="leading-relaxed">
+              Real-time inference uses scikit-learn encoding and normalization pipelines persisted during training.
             </span>
           </div>
         </div>

@@ -31,19 +31,23 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#070a10] bg-cyber-grid p-4">
-      {/* Background glow effects */}
-      <div className="absolute top-1/4 left-1/4 h-96 w-96 rounded-full bg-blue-600/10 blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 h-96 w-96 rounded-full bg-cyan-600/10 blur-3xl pointer-events-none" />
+    <div className="relative flex min-h-screen items-center justify-center bg-[#060911] bg-cyber-grid p-4 overflow-hidden">
+      {/* Background ambient glow */}
+      <div className="pointer-events-none absolute top-1/4 left-1/4 h-96 w-96 rounded-full bg-blue-600/10 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-1/4 right-1/4 h-96 w-96 rounded-full bg-cyan-600/10 blur-3xl" />
 
-      <div className="relative w-full max-w-md rounded-2xl border border-slate-800 bg-[#0f1523]/95 p-8 shadow-2xl backdrop-blur-xl">
+      <div className="soc-card relative w-full max-w-md rounded-2xl p-8 backdrop-blur-xl shadow-2xl">
         {/* Header */}
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-cyan-600 to-blue-600 text-white shadow-xl shadow-cyan-500/20 mb-4">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-xl shadow-cyan-500/20 ring-1 ring-white/10 mb-4">
             <ShieldAlert className="h-8 w-8" />
           </div>
-          <h2 className="text-xl font-bold tracking-tight text-white">Security Operations Center</h2>
-          <p className="mt-1 text-xs text-slate-400">Network Intrusion Detection System (NIDS)</p>
+          <h2 className="text-xl font-bold tracking-tight text-white">
+            Security Operations Center
+          </h2>
+          <p className="mt-1 text-xs text-slate-400">
+            Network Intrusion Detection System (NIDS)
+          </p>
         </div>
 
         {/* Expired alert */}
@@ -73,7 +77,7 @@ export const Login: React.FC = () => {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
-                className="w-full rounded-lg border border-slate-700 bg-[#0a0d14] py-2 pl-9 pr-3 text-sm text-slate-200 placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500 font-mono"
+                className="w-full rounded-lg border border-slate-700/80 bg-[#070b13] py-2 pl-9 pr-3 text-sm text-slate-200 placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500 font-mono"
                 placeholder="Enter username"
               />
             </div>
@@ -88,22 +92,22 @@ export const Login: React.FC = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full rounded-lg border border-slate-700 bg-[#0a0d14] py-2 pl-9 pr-3 text-sm text-slate-200 placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500 font-mono"
+                className="w-full rounded-lg border border-slate-700/80 bg-[#070b13] py-2 pl-9 pr-3 text-sm text-slate-200 placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500 font-mono"
                 placeholder="••••••••"
               />
             </div>
           </div>
 
           {/* Quick credentials note */}
-          <div className="rounded-lg bg-[#0a0d14] border border-slate-800 p-2.5 text-[11px] text-slate-400">
-            <p className="font-semibold text-slate-300">Default Demo Credentials:</p>
+          <div className="rounded-xl bg-[#090d16] border border-slate-800/80 p-3 text-[11px] text-slate-400">
+            <p className="font-semibold text-slate-300">Default Demo Credentials</p>
             <p className="font-mono mt-0.5 text-cyan-400">admin / admin123</p>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 py-2.5 text-sm font-semibold text-white shadow-lg shadow-cyan-500/25 transition-all hover:from-blue-500 hover:to-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 py-2.5 text-sm font-semibold text-white shadow-lg shadow-cyan-500/20 transition-all hover:from-blue-500 hover:to-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 disabled:opacity-50"
           >
             {loading ? (
               <span className="flex items-center gap-2">
@@ -119,8 +123,8 @@ export const Login: React.FC = () => {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-[10px] text-slate-500 uppercase tracking-widest">
-          Academic NIDS Demonstration Engine
+        <p className="mt-6 text-center text-[10px] text-slate-500 uppercase tracking-[0.14em]">
+          Enterprise NIDS SOC Console
         </p>
       </div>
     </div>

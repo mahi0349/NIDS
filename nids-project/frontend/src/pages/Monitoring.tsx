@@ -1,18 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Radio,
-  Play,
-  Square,
-  ShieldAlert,
-  AlertTriangle,
-  Info,
-  CheckCircle,
-  ExternalLink,
-  RefreshCw,
-  Terminal,
-} from 'lucide-react';
+import { Radio, Play, Square, ShieldAlert, Terminal } from 'lucide-react';
 import { monitoringApi } from '../services/api';
 import { Badge } from '../components/common/Badge';
+import { Skeleton } from '../components/common/Skeleton';
 import { useToast } from '../components/common/Toast';
 import { MonitoringStatus } from '../types';
 
@@ -69,33 +59,41 @@ export const Monitoring: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h2 className="text-xl font-bold tracking-tight text-white">Live Network Packet Capture</h2>
-        <p className="text-xs text-slate-400">
-          Optional real-time packet sniffer and live feature-extraction pipeline
+      <div className="border-b border-slate-800/70 pb-5">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+          Live Network Packet Capture
+        </h2>
+        <p className="mt-1 text-xs text-slate-400">
+          Real-time packet sniffer and continuous ML feature-extraction pipeline
         </p>
       </div>
 
       {/* Live Status Banner */}
-      <div className="rounded-2xl border border-[#1e293b] bg-[#111726] p-6 shadow-xl space-y-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className={`p-3 rounded-xl border ${
-              status?.is_running
-                ? 'bg-rose-500/10 text-rose-400 border-rose-500/30'
-                : 'bg-slate-800 text-slate-400 border-slate-700'
-            }`}>
+      <div className="soc-card rounded-2xl p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div
+              className={`p-3.5 rounded-xl border ${
+                status?.is_running
+                  ? 'bg-rose-500/10 text-rose-400 border-rose-500/30 shadow-[0_0_20px_-4px_rgba(244,63,94,0.3)]'
+                  : 'bg-[#090d16] text-slate-400 border-slate-800'
+              }`}
+            >
               <Radio className={`h-6 w-6 ${status?.is_running ? 'animate-pulse text-rose-500' : ''}`} />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5 flex-wrap">
                 <h3 className="text-base font-bold text-white">Packet Sniffer Status</h3>
-                <Badge variant={status?.is_running ? 'critical' : 'neutral'} pulse={status?.is_running}>
-                  {status?.is_running ? 'ACTIVE SNIFFING' : 'STOPPED'}
-                </Badge>
+                {loading ? (
+                  <Skeleton className="h-5 w-24" />
+                ) : (
+                  <Badge variant={status?.is_running ? 'critical' : 'neutral'} pulse={status?.is_running}>
+                    {status?.is_running ? 'ACTIVE SNIFFING' : 'STOPPED'}
+                  </Badge>
+                )}
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                {status?.message || 'Ready to capture packets.'}
+              <p className="text-xs text-slate-400 mt-1">
+                {loading ? 'Querying monitoring daemon...' : status?.message || 'Ready to capture packets.'}
               </p>
             </div>
           </div>
@@ -105,18 +103,18 @@ export const Monitoring: React.FC = () => {
               <button
                 onClick={handleStop}
                 disabled={actionInProgress}
-                className="flex items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-rose-600/20 hover:bg-rose-500 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-rose-600/25 hover:bg-rose-500 disabled:opacity-50 transition-all"
               >
-                <Square className="h-4 w-4" />
+                <Square className="h-3.5 w-3.5" />
                 <span>Stop Sniffing</span>
               </button>
             ) : (
               <button
                 onClick={handleStart}
-                disabled={actionInProgress}
-                className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-cyan-500/20 hover:from-blue-500 hover:to-cyan-500 disabled:opacity-50"
+                disabled={actionInProgress || loading}
+                className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-cyan-500/20 hover:from-blue-500 hover:to-cyan-500 disabled:opacity-50 transition-all"
               >
-                <Play className="h-4 w-4" />
+                <Play className="h-3.5 w-3.5" />
                 <span>Start Live Sniffing</span>
               </button>
             )}
@@ -124,68 +122,87 @@ export const Monitoring: React.FC = () => {
         </div>
 
         {/* Live Packet Counter */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-800 pt-4 text-xs font-mono">
-          <div className="bg-[#0c101c] p-3 rounded-xl border border-slate-800 flex justify-between items-center">
-            <span className="text-slate-400">Packets Captured:</span>
-            <span className="text-lg font-bold text-cyan-400">
-              {status?.packets_captured?.toLocaleString() || 0}
-            </span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-800/80 pt-4 text-xs font-mono">
+          <div className="bg-[#090d16] p-4 rounded-xl border border-slate-800/80 flex justify-between items-center">
+            <span className="text-slate-400">Packets Captured</span>
+            {loading ? (
+              <Skeleton className="h-6 w-16" />
+            ) : (
+              <span className="text-xl font-bold text-cyan-400">
+                {status?.packets_captured?.toLocaleString() || 0}
+              </span>
+            )}
           </div>
-          <div className="bg-[#0c101c] p-3 rounded-xl border border-slate-800 flex justify-between items-center">
-            <span className="text-slate-400">Capture Started:</span>
-            <span className="text-xs text-slate-300">
-              {status?.start_time ? new Date(status.start_time).toLocaleTimeString() : 'N/A'}
-            </span>
+          <div className="bg-[#090d16] p-4 rounded-xl border border-slate-800/80 flex justify-between items-center">
+            <span className="text-slate-400">Capture Started</span>
+            {loading ? (
+              <Skeleton className="h-4 w-24" />
+            ) : (
+              <span className="text-xs text-slate-200">
+                {status?.start_time ? new Date(status.start_time).toLocaleTimeString() : 'N/A'}
+              </span>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Permissions and System Requirements Notice */}
+      {/* Permissions & Governance Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="rounded-xl border border-slate-800 bg-[#111726] p-5 shadow-lg space-y-3">
+        <div className="soc-card rounded-xl p-5 space-y-3">
           <div className="flex items-center gap-2 text-white font-bold text-sm">
             <Terminal className="h-4 w-4 text-cyan-400" />
-            <span>Windows & OS Driver Requirements</span>
+            <span>Windows &amp; OS Driver Requirements</span>
           </div>
           <p className="text-xs text-slate-300 leading-relaxed">
-            Live packet sniffing operates at the data link layer (Layer 2/3) and requires specialized packet capture drivers:
+            Live packet sniffing operates at Layer 2/3 and automatically uses simulation fallback if raw capture drivers are absent:
           </p>
-          <div className="space-y-2 text-xs text-slate-400">
-            <div className="rounded-lg bg-[#0c101c] p-3 border border-slate-800 space-y-1">
-              <strong className="text-slate-200 block">1. Npcap Driver (Windows):</strong>
-              <p>Install the free Npcap driver in "WinPcap API-compatible Mode" from <a href="https://npcap.com/" target="_blank" rel="noreferrer" className="text-cyan-400 underline">https://npcap.com</a>.</p>
+          <div className="space-y-2.5 text-xs text-slate-400">
+            <div className="rounded-xl bg-[#090d16] p-3 border border-slate-800 space-y-1">
+              <strong className="text-slate-200 block">1. Npcap Driver (Windows)</strong>
+              <p>
+                Install Npcap in &quot;WinPcap API-compatible Mode&quot; from{' '}
+                <a
+                  href="https://npcap.com/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-cyan-400 underline"
+                >
+                  https://npcap.com
+                </a>
+                .
+              </p>
             </div>
-            <div className="rounded-lg bg-[#0c101c] p-3 border border-slate-800 space-y-1">
-              <strong className="text-slate-200 block">2. Python Scapy Library:</strong>
+            <div className="rounded-xl bg-[#090d16] p-3 border border-slate-800 space-y-1">
+              <strong className="text-slate-200 block">2. Python Scapy Library</strong>
               <p className="font-mono text-cyan-400">pip install scapy</p>
             </div>
-            <div className="rounded-lg bg-[#0c101c] p-3 border border-slate-800 space-y-1">
-              <strong className="text-slate-200 block">3. Administrator Privileges:</strong>
-              <p>The backend process must be run as Administrator on Windows to access raw network interface cards.</p>
+            <div className="rounded-xl bg-[#090d16] p-3 border border-slate-800 space-y-1">
+              <strong className="text-slate-200 block">3. Administrator Privileges</strong>
+              <p>Run the backend as Administrator on Windows to bind raw network interfaces.</p>
             </div>
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-[#111726] p-5 shadow-lg space-y-3">
+        <div className="soc-card rounded-xl p-5 space-y-3">
           <div className="flex items-center gap-2 text-white font-bold text-sm">
             <ShieldAlert className="h-4 w-4 text-rose-400" />
-            <span>Ethical, Legal & Privacy Guidelines</span>
+            <span>Ethical, Legal &amp; Privacy Guidelines</span>
           </div>
           <p className="text-xs text-slate-300 leading-relaxed">
-            As an educational and defensive Security Operations tool, strict safeguards apply:
+            As a defensive Security Operations platform, strict safeguards apply:
           </p>
-          <ul className="text-xs text-slate-400 space-y-2 list-disc list-inside">
+          <ul className="text-xs text-slate-400 space-y-2.5 list-disc list-inside leading-relaxed">
             <li>
-              <strong className="text-slate-200">Authorized Networks Only:</strong> Strictly capture traffic on local networks or testbeds you own or have explicit authorization to monitor.
+              <strong className="text-slate-200">Authorized Networks Only:</strong> Capture traffic strictly on local networks or authorized testbeds.
             </li>
             <li>
-              <strong className="text-slate-200">Header Inspection Only:</strong> The feature extractor evaluates flow timing, packet sizes, and TCP flags; it never parses credentials, passwords, or payload contents.
+              <strong className="text-slate-200">Header Inspection Only:</strong> Evaluates flow timing, byte counts, and TCP flags without inspecting payload contents.
             </li>
             <li>
-              <strong className="text-slate-200">Zero Offensive Capabilities:</strong> This system does not perform port scans, exploit generation, or packet injection.
+              <strong className="text-slate-200">Zero Offensive Capabilities:</strong> No port scanning, exploit generation, or packet injection.
             </li>
             <li>
-              <strong className="text-slate-200">Independent CSV Engine:</strong> The entire CSV analysis, training, and dashboard workflow operates 100% independently of live capture.
+              <strong className="text-slate-200">Independent CSV Engine:</strong> CSV analysis, model training, and dashboard telemetry operate independently of live capture.
             </li>
           </ul>
         </div>
