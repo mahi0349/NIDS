@@ -51,9 +51,9 @@ The left sidebar provides access to all modules:
 1. Click **Network Traffic** in the sidebar.
 2. To import a new flow capture, click **Upload Traffic CSV**.
 3. Select your `.csv` file (e.g., standard NSL-KDD format) and click **Upload & Parse**.
-4. Once imported, click **Run Detection Engine**.
-5. The system runs the active machine learning model against all unprocessed packets, predicts their classification (`Normal` vs `Attack`), and automatically generates security alerts for any detected threats.
-6. Click the **Eye icon** next to any record to view its full 41-feature NSL-KDD vector in a slide-out drawer.
+4. Choose a trained classifier from the **Model** dropdown next to the action bar, then click **Run Detection Engine** to classify all unprocessed records.
+5. The system runs the selected machine learning model, predicts `Normal` vs `Attack` (with DoS, Probe, R2L, or U2R category inference), and automatically generates security alerts for detected threats.
+6. Click the **Eye icon** next to any record to view its full 41-feature NSL-KDD vector in a slide-out drawer, or click the **Play icon** (in the table row or drawer) to classify an individual packet on demand.
 
 ### 3.3 Training Machine Learning Models
 1. Click **ML Models** in the sidebar.
@@ -98,6 +98,13 @@ The left sidebar provides access to all modules:
 3. Review the executive summary, attack categories table, and model benchmark comparisons.
 4. Click **Export Traffic CSV** or **Export Alerts CSV** to download raw database records into spreadsheets.
 5. Click **Print Report** to open your browser's print dialog (formatted cleanly with a dedicated print CSS stylesheet).
+
+### 3.7 Live Network Packet Capture (Monitoring)
+1. Click **Live Monitoring** in the sidebar.
+2. Click **Start Live Sniffing** to start the background packet capture worker.
+   - If **Scapy** and **Npcap** are installed with Administrator privileges, live Layer 2/3 capture is used.
+   - If raw capture drivers are absent, the engine automatically runs in **Live Stream Simulation Mode**, generating realistic NSL-KDD packet flows, classifying them in real time, and dispatching security alerts.
+3. Click **Stop Sniffing** to halt the background worker cleanly.
 
 ---
 
